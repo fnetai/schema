@@ -11,6 +11,7 @@ import { Glob, YAML } from 'bun';
 import { inspectSchema, hasUnguardedSameValueCycle } from '../src/read.js';
 import { FORMAT_INFO } from '../src/formats.js';
 import { buildSchemaModel, check } from '../src/index.js';
+import { stripForbiddenForAjv } from '../test/ajv-parity-helper.js';
 
 const CLI_ROOT = process.env.FLOWNET_CLI_DIR;
 if (!CLI_ROOT) {
@@ -48,7 +49,7 @@ function assertExactParity(genFn, schema, val, label, useDefaults = true) {
   const chkErrs = check(model, d2);
   const chkOk = chkErrs.length === 0;
   expect(chkOk, `verdict ${label} val=${JSON.stringify(val)}`).toBe(genOk);
-  expect(JSON.stringify(chkErrs), `faults ${label} val=${JSON.stringify(val)}`).toBe(JSON.stringify(genErrs));
+  expect(JSON.stringify(stripForbiddenForAjv(chkErrs)), `faults ${label} val=${JSON.stringify(val)}`).toBe(JSON.stringify(genErrs));
   expect(JSON.stringify(d2), `defaults ${label} val=${JSON.stringify(val)}`).toBe(JSON.stringify(d1));
 }
 
@@ -162,7 +163,7 @@ describe('@fnet/schema differential parity against FLOWNET_CLI_DIR', () => {
         const genErrs = gen.errors ?? [];
         const chkErrs = check(model, d2);
         expect(chkErrs.length === 0, `verdict ${f}`).toBe(genOk);
-        expect(JSON.stringify(chkErrs), `faults ${f}`).toBe(JSON.stringify(genErrs));
+        expect(JSON.stringify(stripForbiddenForAjv(chkErrs)), `faults ${f}`).toBe(JSON.stringify(genErrs));
         expect(JSON.stringify(d2), `defaults ${f}`).toBe(JSON.stringify(d1));
         checks++;
       }
@@ -274,7 +275,7 @@ describe('@fnet/schema differential parity against FLOWNET_CLI_DIR', () => {
           const genErrs = gen.errors ?? [];
           const chkErrs = check(model, d2);
           expect(chkErrs.length === 0, `seed=${seedInit} verdict schema=${JSON.stringify(s)} val=${JSON.stringify(v)}`).toBe(genOk);
-          expect(JSON.stringify(chkErrs), `seed=${seedInit} faults schema=${JSON.stringify(s)} val=${JSON.stringify(v)}`).toBe(JSON.stringify(genErrs));
+          expect(JSON.stringify(stripForbiddenForAjv(chkErrs)), `seed=${seedInit} faults schema=${JSON.stringify(s)} val=${JSON.stringify(v)}`).toBe(JSON.stringify(genErrs));
           expect(JSON.stringify(d2), `seed=${seedInit} defaults schema=${JSON.stringify(s)} val=${JSON.stringify(v)}`).toBe(JSON.stringify(d1));
           checks++;
         }

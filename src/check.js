@@ -231,7 +231,9 @@ function execRule(model, cache, rule, d, p, E, memo) {
       const subE = [];
       runPlace(model, cache, rule.placeId, d, p, subE, memo);
       if (!subE.length) {
-        pushFault(E, p, rule.schemaPath, rule.keyword, rule.params, rule.message);
+        const fault = { instancePath: p, schemaPath: rule.schemaPath, keyword: rule.keyword, params: rule.params, message: rule.message };
+        if (rule.forbidden !== undefined) fault.forbidden = rule.forbidden;
+        E.push(fault);
       }
       return;
     }
@@ -520,7 +522,7 @@ function execPlace(model, cache, place, d, p, E, memo) {
  *
  * @param {object} model
  * @param {unknown} value
- * @returns {Array<{ instancePath: string, schemaPath: string, keyword: string, params: object, message: string, propertyName?: string }>}
+ * @returns {Array<{ instancePath: string, schemaPath: string, keyword: string, params: object, message: string, propertyName?: string, forbidden?: unknown[] }>}
  */
 export function check(model, value) {
   const E = [];

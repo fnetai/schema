@@ -12,6 +12,7 @@ import validateSchema, * as schemaPkg from '../.workspace/bun/dist/default/esm/i
 import * as readMod from '../src/read.js';
 import { hasUnguardedSameValueCycle } from '../src/read.js';
 import { formatFaultLine } from '../src/lines.js';
+import { stripForbiddenForAjv } from './ajv-parity-helper.js';
 import {
   inspectSchema,
   buildSchemaModel,
@@ -190,7 +191,7 @@ describe('@fnet/schema recorded corpus fixture parity', () => {
       const d = structuredClone(c.value);
       const faults = check(model, d);
       expect(faults.length === 0, `verdict ${c.label}`).toBe(c.ok);
-      expect(JSON.stringify(faults), `faults ${c.label}`).toBe(JSON.stringify(c.faults));
+      expect(JSON.stringify(stripForbiddenForAjv(faults)), `faults ${c.label}`).toBe(JSON.stringify(c.faults));
       expect(JSON.stringify(d), `defaults ${c.label}`).toBe(JSON.stringify(c.after));
     }
   });
@@ -262,6 +263,83 @@ describe('@fnet/schema lines formatting', () => {
     ];
     for (const [fmt, sample] of examples) {
       expect(checkFormat(fmt, sample), `${fmt}: ${sample}`).toBe(true);
+    }
+  });
+
+  test('not faults attach forbidden for simple enum/const without changing params or message', () => {
+    const cases = [
+      {
+        label: 'not const',
+        schema: { type: 'object', properties: { name: { not: { const: 'admin' } } } },
+        value: { name: 'admin' },
+        forbidden: ['admin'],
+        flags: ['--name: must not be "admin"'],
+        pipeline: ['name: must not be "admin"'],
+      },
+      {
+        label: 'not single-item enum',
+        schema: { type: 'object', properties: { name: { not: { enum: ['admin'] } } } },
+        value: { name: 'admin' },
+        forbidden: ['admin'],
+        flags: ['--name: must not be "admin"'],
+        pipeline: ['name: must not be "admin"'],
+      },
+      {
+        label: 'not multi-item enum',
+        schema: { type: 'object', properties: { name: { not: { enum: ['admin', 'root'] } } } },
+        value: { name: 'root' },
+        forbidden: ['admin', 'root'],
+        flags: ['--name: must not be one of: "admin", "root"'],
+        pipeline: ['name: must not be one of: "admin", "root"'],
+      },
+      {
+        label: 'not enum with annotation ignored',
+        schema: { type: 'object', properties: { name: { not: { enum: ['admin', 'root'], description: 'reserved' } } } },
+        value: { name: 'admin' },
+        forbidden: ['admin', 'root'],
+        flags: ['--name: must not be one of: "admin", "root"'],
+        pipeline: ['name: must not be one of: "admin", "root"'],
+      },
+      {
+        label: 'not const with control characters escaped',
+        schema: { type: 'object', properties: { name: { not: { const: 'a\n\u001b[1mb' } } } },
+        value: { name: 'a\n\u001b[1mb' },
+        forbidden: ['a\n\u001b[1mb'],
+        flags: ['--name: must not be "a\\n\\u001b[1mb"'],
+        pipeline: ['name: must not be "a\\n\\u001b[1mb"'],
+      },
+      {
+        label: 'not enum capped at 8',
+        schema: { type: 'object', properties: { name: { not: { enum: ['v0', 'v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'v9'] } } } },
+        value: { name: 'v0' },
+        forbidden: ['v0', 'v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'v9'],
+        flags: ['--name: must not be one of: "v0", "v1", "v2", "v3", "v4", "v5", "v6", "v7", … (+2 more)'],
+        pipeline: ['name: must not be one of: "v0", "v1", "v2", "v3", "v4", "v5", "v6", "v7", … (+2 more)'],
+      },
+    ];
+
+    for (const c of cases) {
+      const resFlags = validateSchema({ schema: c.schema, value: c.value, mode: 'flags' });
+      expect(resFlags.valid, c.label).toBe(false);
+      expect(resFlags.faults.length, c.label).toBe(1);
+      expect(resFlags.faults[0].params, `${c.label} params`).toEqual({});
+      expect(resFlags.faults[0].message, `${c.label} message`).toBe('must NOT be valid');
+      expect(resFlags.faults[0].forbidden, `${c.label} forbidden`).toEqual(c.forbidden);
+      expect(resFlags.lines, `${c.label} flags`).toEqual(c.flags);
+      expect(validateSchema({ schema: c.schema, value: c.value, mode: 'pipeline' }).lines, `${c.label} pipeline`).toEqual(c.pipeline);
+      expect(Object.hasOwn(stripForbiddenForAjv(resFlags.faults)[0], 'forbidden'), `${c.label} stripped`).toBe(false);
+    }
+
+    const fallbackCases = [
+      { label: 'not enum plus minLength', schema: { type: 'object', properties: { name: { not: { enum: ['admin', 'root'], minLength: 5 } } } }, value: { name: 'admin' } },
+      { label: 'not type', schema: { type: 'object', properties: { name: { not: { type: 'string' } } } }, value: { name: 'admin' } },
+      { label: 'not empty schema', schema: { type: 'object', properties: { name: { not: {} } } }, value: { name: 'admin' } },
+    ];
+    for (const c of fallbackCases) {
+      const res = validateSchema({ schema: c.schema, value: c.value, mode: 'flags' });
+      expect(res.valid, c.label).toBe(false);
+      expect(Object.hasOwn(res.faults[0], 'forbidden'), `${c.label} no forbidden`).toBe(false);
+      expect(res.lines, `${c.label} fallback line`).toEqual(['--name: must not match the forbidden form']);
     }
   });
 });
