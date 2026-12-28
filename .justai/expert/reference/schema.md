@@ -20,7 +20,7 @@ queries:
   - "Which JSON Schema keywords does Flownet not support?"
 ---
 
-# `@fnet/schema` reference (0.1.0)
+# `@fnet/schema` reference
 
 ## In a flow
 
