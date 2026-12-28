@@ -57,8 +57,13 @@ and `fnet cli --user.age x` returns `valid: false` with one line per fault in `l
 ```
 
 `valid` is the answer, `value` is a copy of the input with the defaults of the schema filled in,
-`faults` are the structured errors (`instancePath`, `keyword`, `params`, `message`), and `lines`
-are the same faults for people. A line never repeats the value that was given: it may be a secret.
+`faults` are the structured errors (`instancePath`, `keyword`, `params`, `message`, plus
+`forbidden` as a list beside `params` on a `not` fault whose subschema holds only `enum` or `const`),
+and `lines` are the same faults for people. A `not` fault with `forbidden` reads
+`must not be <value>` (one value) or `must not be one of: <v1>, <v2>` (more, formatted like
+`enum`), while `params` (`{}`) and `message` (`"must NOT be valid"`) stay unchanged. Any other `not`
+prints `must not match the forbidden form`. A line never repeats the value that was given: it may
+be a secret.
 
 ## In JavaScript
 

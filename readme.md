@@ -61,13 +61,13 @@ The caller's `value` is left untouched; defaults are filled in the returned copy
 
 - `inspectSchema` — collects meta-schema faults and uncovered keywords in one pass.
 - `buildSchemaModel` — builds the flat, language-neutral validation model.
-- `check` — checks a value against a model without dynamic code evaluation.
+- `check` — checks a value against a model without dynamic code evaluation. When a `not` schema holds only `enum` or `const` (ignoring annotations), the fault includes `forbidden` (an array of the refused values) beside `params`, while `params` (`{}`) and `message` (`"must NOT be valid"`) stay unchanged.
 - `checkFormat` — checks known format names.
 - `resolveLocalRef` — resolves local `#/` and `$anchor` references.
 - `extractFlags` — builds the CLI flag graph from a schema.
 - `readCliArgs` — reads argv against a flag graph.
 - `InputError` — error class thrown by `readCliArgs`.
-- `formatFaultLines` — turns faults into terminal-safe single lines without echoing values.
+- `formatFaultLines` — turns faults into terminal-safe single lines without echoing values. For a `not` fault with `forbidden`, one value prints `must not be <value>` and more print `must not be one of: <v1>, <v2>` (formatted like `enum`, capped at 8).
 
 ## Known limits
 
