@@ -1,0 +1,17 @@
+name: schema
+description: One JSON Schema 2020-12 reader, model builder, runtime validator, CLI flag reader, and human error formatter.
+
+ai::name: "@fnet/schema"
+s::repo.url: https://github.com/fnetai/schema.git
+
+input: g::file://./fnet/input.yaml
+
+features:
+  json: true
+  iife: false
+  app: false
+  cli: false
+  # Bun builds both dist/default/esm/index.js and (via cjs: true) dist/default/cjs/index.cjs
+  # so CommonJS callers keep working alongside ES module callers.
+  s::runtime.type: "bun"
+  cjs: true

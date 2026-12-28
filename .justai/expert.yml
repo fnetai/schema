@@ -1,0 +1,6 @@
+# What this repo tells the Flownet expert about itself.
+sources:
+  - dir: src
+    patterns: ["*.js"]
+  - dir: test
+    patterns: ["*.js"]

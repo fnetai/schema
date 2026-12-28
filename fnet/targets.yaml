@@ -1,0 +1,6 @@
+npm-default:
+  type: npm
+  t::nd::enabled: true
+  version: "0.1.0"
+  params:
+    name: "@fnet/schema"

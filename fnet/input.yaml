@@ -1,0 +1,14 @@
+$schema: "https://json-schema.org/draft/2020-12/schema"
+type: object
+required:
+  - schema
+properties:
+  schema:
+    description: JSON Schema Draft 2020-12 schema object or boolean.
+  value:
+    description: Value to check against the schema (left untouched; defaults are filled in the returned copy).
+  mode:
+    type: string
+    enum: ["pipeline", "flags"]
+    default: "pipeline"
+    description: Formatting mode for human-readable fault lines.
